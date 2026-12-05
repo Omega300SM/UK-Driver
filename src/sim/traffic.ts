@@ -34,6 +34,8 @@ export interface AiCar {
   pace?: number;
   /** Never faster than this (cyclists, horses). */
   maxSpeed?: number;
+  /** Hazard perception: the developing hazard. */
+  hazard?: boolean;
 }
 
 /** Footprint (length, width) of each kind of road user, in metres. */
@@ -172,7 +174,8 @@ export class Traffic {
     for (let i = this.pending.length - 1; i >= 0; i--) {
       const p = this.pending[i];
       if (inRect(p.when, player.x, player.z)) {
-        this.add({ ...p.from, speed: p.speed, looping: false, colour: p.colour, kind: p.kind });
+        const c = this.add({ ...p.from, speed: p.speed, looping: false, colour: p.colour, kind: p.kind });
+        if (p.hazard) c.hazard = true;
         this.pending.splice(i, 1);
       }
     }

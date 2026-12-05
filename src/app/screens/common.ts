@@ -9,8 +9,11 @@ const LABEL: Record<Stage, string> = {
   guided: 'Guided drive',
   free: 'Free drive',
   test: 'Test drive',
+  theory: 'Theory test',
+  hazards: 'Hazard perception',
   quiz: 'Quiz',
-  debrief: 'Debrief'
+  debrief: 'Debrief',
+  certificate: 'Graduation'
 };
 
 export function stageLabel(s: Stage): string {
@@ -25,7 +28,7 @@ export function lessonTop(s: LessonSession, onClose: () => void): HTMLElement {
     'div',
     { class: 'lesson-top' },
     h('button', { class: 'icon-btn', 'aria-label': 'Leave lesson', onclick: () => (sfx.tap(), onClose()) }, '✕'),
-    h('div', { style: { fontWeight: '900', fontSize: '14px', whiteSpace: 'nowrap' } }, `Day ${s.lesson.day} · ${LABEL[s.stage]}`),
+    h('div', { style: { fontWeight: '900', fontSize: '14px', whiteSpace: 'nowrap' } }, s.practice ? 'Mock theory test' : `Day ${s.lesson.day} · ${LABEL[s.stage]}`),
     pips
   );
 }
@@ -34,7 +37,7 @@ export function ruleChips(nums: number[]): HTMLElement {
   const wrap = h('div');
   for (const n of nums) {
     const r = rule(n);
-    wrap.append(h('a', { class: 'rule-chip', href: r.url, target: '_blank', rel: 'noopener', title: r.summary }, `Rule ${r.label ?? n}`));
+    wrap.append(h('a', { class: 'rule-chip', href: r.url, target: '_blank', rel: 'noopener', title: r.summary }, r.label?.startsWith('Annex') ? r.label : `Rule ${r.label ?? n}`));
   }
   return wrap;
 }

@@ -677,6 +677,155 @@ export const RULES: Record<number, RuleRef> = {
     summary:
       'Use off-street car parks or marked bays wherever possible. On the road: don’t park facing against the traffic flow, stop as close as you can to the side, and you MUST switch off the engine and apply the handbrake before leaving the vehicle.',
     url: `${HC}/waiting-and-parking-238-to-252`
+  },
+  // ---- Week 4: the law, special situations, the vehicle (checked on gov.uk 5 December 2026) ----
+  90: {
+    rule: 90,
+    title: 'Fitness to drive',
+    summary: 'Make sure you’re fit to drive. You MUST report to DVLA any health condition likely to affect your driving.',
+    url: `${HC}/rules-for-drivers-and-motorcyclists-89-to-102`
+  },
+  91: {
+    rule: 91,
+    title: 'Driving when tired',
+    summary: 'Don’t begin a journey if you’re tired. Take a break of at least 15 minutes every two hours. If you feel sleepy, stop in a safe place (not the hard shoulder of a motorway).',
+    url: `${HC}/rules-for-drivers-and-motorcyclists-89-to-102`
+  },
+  92: {
+    rule: 92,
+    title: 'Vision',
+    summary: 'You MUST be able to read a vehicle number plate, in good daylight, from 20 metres. If you need glasses or contact lenses to do this, you MUST wear them whenever you drive.',
+    url: `${HC}/rules-for-drivers-and-motorcyclists-89-to-102`
+  },
+  95: {
+    rule: 95,
+    title: 'Drink driving',
+    summary:
+      'Don’t drink and drive. In England and Wales you MUST NOT drive with a breath alcohol level over 35 µg/100 ml or a blood alcohol level over 80 mg/100 ml. Alcohol affects judgement and slows reactions, and can stay in your body the next morning.',
+    url: `${HC}/rules-for-drivers-and-motorcyclists-89-to-102`
+  },
+  96: {
+    rule: 96,
+    title: 'Drugs and medicine',
+    summary: 'You MUST NOT drive under the influence of drugs or medicine. Check the label and ask your doctor or pharmacist if you’re unsure.',
+    url: `${HC}/rules-for-drivers-and-motorcyclists-89-to-102`
+  },
+  149: {
+    rule: 149,
+    title: 'Mobile phones',
+    summary:
+      'You MUST exercise proper control at all times. You MUST NOT use a hand-held phone or similar device for any purpose while driving, including when stopped in traffic. Hands-free is allowed but still distracting: stop somewhere safe.',
+    url: `${HC}/general-rules-techniques-and-advice-for-all-drivers-and-riders-103-to-158`
+  },
+  150: {
+    rule: 150,
+    title: 'Distractions and in-car systems',
+    summary: 'Sat navs, music and other in-car systems can distract you. You MUST exercise proper control at all times: set them before you set off, and don’t let them take your attention off the road.',
+    url: `${HC}/general-rules-techniques-and-advice-for-all-drivers-and-riders-103-to-158`
+  },
+  219: {
+    rule: 219,
+    title: 'Emergency vehicles',
+    summary:
+      'Look and listen for blue, red or green flashing lights and sirens. Let them pass when you can do so safely and legally: don’t panic, brake harshly, mount the kerb or go through a red light.',
+    url: `${HC}/road-users-requiring-extra-care-204-to-225`
+  },
+  223: {
+    rule: 223,
+    title: 'Buses and coaches',
+    summary: 'Give priority to buses signalling to pull out from a stop, if it’s safe. Look out for people getting off and crossing.',
+    url: `${HC}/road-users-requiring-extra-care-204-to-225`
+  },
+  228: {
+    rule: 228,
+    title: 'Ice and snow',
+    summary: 'In winter check the forecast. Don’t drive in icy or snowy weather unless your journey is essential; if you must, allow extra time and take supplies.',
+    url: `${HC}/driving-in-adverse-weather-conditions-226-to-237`
+  },
+  229: {
+    rule: 229,
+    title: 'Clear the car first',
+    summary: 'Before you set off you MUST be able to see, so clear all snow and ice from every window. You MUST keep lights and number plates clean, and clear mirrors and the roof.',
+    url: `${HC}/driving-in-adverse-weather-conditions-226-to-237`
+  },
+  230: {
+    rule: 230,
+    title: 'Driving on ice and snow',
+    summary: 'Stopping distances can be ten times greater than on dry roads. Drive slowly in as high a gear as possible, and accelerate and brake very gently.',
+    url: `${HC}/driving-in-adverse-weather-conditions-226-to-237`
+  },
+  234: {
+    rule: 234,
+    title: 'Fog',
+    summary: 'Before entering fog, check your mirrors and slow down. If the word ‘Fog’ is shown on a roadside signal but the road looks clear, be prepared for a bank of fog.',
+    url: `${HC}/driving-in-adverse-weather-conditions-226-to-237`
+  },
+  236: {
+    rule: 236,
+    title: 'Fog lights',
+    summary: 'You MUST NOT use front or rear fog lights unless visibility is seriously reduced (generally under 100 metres), as they dazzle others and hide your brake lights. Switch them off when it clears.',
+    url: `${HC}/driving-in-adverse-weather-conditions-226-to-237`
+  },
+  274: {
+    rule: 274,
+    title: 'Breakdowns',
+    summary:
+      'Get the car off the road if you can, and use hazard warning lights. Put a warning triangle at least 45 metres behind on the same side of the road, but never on a motorway. Keep your sidelights on at night or in poor visibility.',
+    url: `${HC}/breakdowns-and-incidents-274-to-287`
+  },
+  286: {
+    rule: 286,
+    title: 'If you’re in a collision',
+    summary: 'You MUST stop. If anyone is injured, call 999 or 112. You MUST give your details to anyone with reasonable grounds for asking; if you don’t, you MUST report it to the police as soon as possible, within 24 hours.',
+    url: `${HC}/breakdowns-and-incidents-274-to-287`
+  },
+  288: {
+    rule: 288,
+    title: 'Road works',
+    summary: 'Be extra watchful at road works. You MUST NOT exceed any temporary maximum speed limit. Get in lane early, keep a safe distance and don’t switch lanes to overtake queues.',
+    url: `${HC}/road-works-level-crossings-and-tramways-288-to-307`
+  },
+  291: {
+    rule: 291,
+    title: 'Level crossings',
+    summary: 'Approach and cross with care. Never drive onto a crossing until the road is clear on the other side, and never stop or park on or near one.',
+    url: `${HC}/road-works-level-crossings-and-tramways-288-to-307`
+  },
+  293: {
+    rule: 293,
+    title: 'Controlled level crossings',
+    summary:
+      'Most have a steady amber light, twin flashing red stop lights and an alarm. You MUST obey the flashing red lights. If a train passes and the lights keep flashing, you MUST wait: another train is coming.',
+    url: `${HC}/road-works-level-crossings-and-tramways-288-to-307`
+  },
+  299: {
+    rule: 299,
+    title: 'Breaking down on a level crossing',
+    summary: 'Get everyone out and clear of the crossing straight away. Use the railway telephone to tell the signal operator, and move the car only if there’s time and you’re told to.',
+    url: `${HC}/road-works-level-crossings-and-tramways-288-to-307`
+  },
+  1003: {
+    rule: 1003,
+    label: 'Annex 3',
+    title: 'Documents and learners',
+    summary:
+      'You MUST have a licence, insurance (third party at least) and vehicle tax, and an MOT once a car is three years old. Off the road, you can declare SORN. Learners MUST display L plates and be supervised by someone aged 21 or over who has held a full licence for three years.',
+    url: `${HC}/annex-3-motor-vehicle-documentation-and-learner-driver-requirements`
+  },
+  1005: {
+    rule: 1005,
+    label: 'Annex 5',
+    title: 'Penalties',
+    summary: 'Offences carry fines and penalty points. Six or more points within two years of passing your first test and your licence is revoked: you go back to being a learner.',
+    url: `${HC}/annex-5-penalties`
+  },
+  1006: {
+    rule: 1006,
+    label: 'Annex 6',
+    title: 'Vehicle maintenance',
+    summary:
+      'Keep lights, brakes, steering, tyres and mirrors in good order. Tyres MUST have at least 1.6 mm of tread across the central three-quarters. If a warning light comes on, find out why: some mean stop as soon as it’s safe.',
+    url: `${HC}/annex-6-vehicle-maintenance-safety-and-security`
   }
 };
 

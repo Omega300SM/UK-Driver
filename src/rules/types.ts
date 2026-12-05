@@ -22,6 +22,9 @@ export type DriveEvent =
   | { type: 'stop'; t: number }
   /** A timed test ran out of time before the finish. */
   | { type: 'timeUp'; t: number }
+  /** Vehicle safety questions on the practical test: a 'tell me' before driving, a 'show me' while driving. */
+  | { type: 'tellMe'; t: number; ok: boolean }
+  | { type: 'showMe'; t: number; ok: boolean }
   /** Started to reverse (from stationary). */
   | { type: 'reverse'; t: number }
   | { type: 'kerb'; t: number; speed: number }

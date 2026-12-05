@@ -20,6 +20,15 @@ import { day18 } from './lessons/day18';
 import { day19 } from './lessons/day19';
 import { day20 } from './lessons/day20';
 import { day21 } from './lessons/day21';
+import { day22 } from './lessons/day22';
+import { day23 } from './lessons/day23';
+import { day24 } from './lessons/day24';
+import { day25 } from './lessons/day25';
+import { day26 } from './lessons/day26';
+import { day27 } from './lessons/day27';
+import { day28 } from './lessons/day28';
+import { day29 } from './lessons/day29';
+import { day30 } from './lessons/day30';
 
 export const WORLDS: WorldInfo[] = [
   { id: 1, name: 'Foundations', tagline: 'Controls, the left, signs and junctions', pin: { x: 112, y: 172 }, place: 'Little Ashby, Leicestershire' },
@@ -61,7 +70,7 @@ const titles: Array<[number, 1 | 2 | 3 | 4, string, boolean?]> = [
   [30, 4, 'Graduation']
 ];
 
-const LESSONS: Record<number, LessonContent> = { 1: day01, 2: day02, 3: day03, 4: day04, 5: day05, 6: day06, 7: day07, 8: day08, 9: day09, 10: day10, 11: day11, 12: day12, 13: day13, 14: day14, 15: day15, 16: day16, 17: day17, 18: day18, 19: day19, 20: day20, 21: day21 };
+const LESSONS: Record<number, LessonContent> = { 1: day01, 2: day02, 3: day03, 4: day04, 5: day05, 6: day06, 7: day07, 8: day08, 9: day09, 10: day10, 11: day11, 12: day12, 13: day13, 14: day14, 15: day15, 16: day16, 17: day17, 18: day18, 19: day19, 20: day20, 21: day21, 22: day22, 23: day23, 24: day24, 25: day25, 26: day26, 27: day27, 28: day28, 29: day29, 30: day30 };
 
 export const CURRICULUM: CurriculumDay[] = titles.map(([day, world, title, boss]) => ({
   day,

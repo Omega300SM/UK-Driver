@@ -17,6 +17,9 @@ export const BADGES: Badge[] = [
   { id: 'good-neighbour', name: 'Good Neighbour', description: 'Passed the vulnerable road users lesson: patient with people, generous with space.', icon: '🚲' },
   { id: 'roundabout-royalty', name: 'Roundabout Royalty', description: 'Passed the Week 2 boss: Rush Hour in Mill Town.', icon: '👑' },
   { id: 'coast-runner', name: 'Coast Runner', description: 'Passed the Week 3 boss: the motorway run to the coast.', icon: '🌊' },
+  { id: 'hazard-hawk', name: 'Hazard Hawk', description: 'Passed the hazard perception lesson.', icon: '🦅' },
+  { id: 'theory-ready', name: 'Theory Ready', description: 'Passed the mock theory and hazard perception test.', icon: '📝' },
+  { id: 'grand-tour', name: 'Grand Tourer', description: 'Passed the Grand Tour: town, Mill Town and the Devon run in one test.', icon: '🗺️' },
   { id: 'graduate', name: 'Graduate', description: 'Completed all 30 days.', icon: '🎓' }
 ];
 

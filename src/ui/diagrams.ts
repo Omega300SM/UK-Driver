@@ -82,6 +82,32 @@ export function diagram(id: DiagramId): string {
       return h2Junction();
     case 'parallel-park':
       return parallelPark();
+    case 'hazard-perception':
+      return hazardPerception();
+    case 'level-crossing':
+      return levelCrossing();
+    case 'emergency-vehicle':
+      return emergencyVehicle();
+    case 'breakdown':
+      return breakdown();
+    case 'drink-drive':
+      return drinkDrive();
+    case 'new-drivers':
+      return newDrivers();
+    case 'eco-driving':
+      return ecoDriving();
+    case 'warning-lights':
+      return warningLights();
+    case 'satnav':
+      return satnav();
+    case 'theory-test':
+      return theoryTest();
+    case 'practical-test':
+      return practicalTest();
+    case 'grand-tour':
+      return grandTour();
+    case 'graduation':
+      return graduation();
     default:
       return `<div style="display:grid;place-items:center;gap:8px">${maggieSvg('proud', 150)}<b>Maggie Hale</b><small class="muted">Ex-DVSA examiner · 31 years</small></div>`;
   }
@@ -637,4 +663,175 @@ function devonRunMap(): string {
     <text x="108" y="140" ${T} font-size="10" fill="#1d2a1d">A386</text><text x="108" y="104" ${T} font-size="10" fill="#1d2a1d">A30</text>
     <text x="108" y="70" ${T} font-size="10" fill="#1d4f9c">M5 · J1 · J2 · smart</text><text x="134" y="30" ${T} font-size="10" fill="#1d2a1d">J3 → Seaview</text>
     <text x="210" y="100" font-family="system-ui" font-size="11" fill="#1d2a1d">Rain all the way:</text><text x="210" y="116" font-family="system-ui" font-size="11" fill="#1d2a1d">wipers, dipped lights,</text><text x="210" y="132" font-family="system-ui" font-size="11" fill="#1d2a1d">four-second gaps</text></svg>`;
+}
+
+// ---- Week 4: expert ----------------------------------------------------------
+const panel = (body: string, label: string, bg = '#1f6f4a') => `<svg viewBox="0 0 340 170" role="img" aria-label="${label}"><rect width="340" height="170" rx="12" fill="${bg}"/>${body}</svg>`;
+const txt = (x: number, y: number, s: string, size = 12, fill = '#fff', weight = true) => `<text x="${x}" y="${y}" ${weight ? T : 'font-family="system-ui"'} font-size="${size}" fill="${fill}">${s}</text>`;
+
+function hazardPerception(): string {
+  return svg(
+    `${road(60, 60)}${centre(90)}
+    <rect x="40" y="38" width="70" height="20" fill="#7a4f9a"/><rect x="120" y="38" width="60" height="20" fill="#2e5c8a"/>
+    ${car(60, 105, '#2f8a5f', 0)}${car(270, 75, '#b8352f', 180)}
+    <circle cx="270" cy="75" r="26" fill="none" stroke="#ffd23f" stroke-width="4"/>
+    ${txt(214, 30, 'Developing hazard', 13, '#ffd23f')}${txt(40, 32, 'Parked: a hazard, not developing', 10.5)}
+    ${txt(12, 160, 'Tap when it starts to make you slow down, stop or steer', 11)}`,
+    'Hazard perception: parked cars are a hazard, but an oncoming car you will have to wait for is a developing hazard'
+  );
+}
+
+function levelCrossing(): string {
+  return svg(
+    `<rect x="0" y="60" width="340" height="56" fill="#50545a"/>
+    <rect x="150" y="56" width="40" height="64" fill="#8a7f6b"/>${[0, 1, 2, 3, 4].map((i) => `<rect x="${152 + i * 8}" y="56" width="3" height="64" fill="#444"/>`).join('')}
+    <rect x="166" y="30" width="6" height="30" fill="#ddd"/><rect x="150" y="18" width="38" height="16" rx="8" fill="#222"/>
+    <circle cx="160" cy="26" r="5" fill="#e23b2e"/><circle cx="178" cy="26" r="5" fill="#5a1a14"/><circle cx="169" cy="12" r="4" fill="#f2a20c"/>
+    <rect x="128" y="54" width="20" height="4" fill="#e23b2e"/>${car(80, 102, '#2f8a5f', 0)}
+    ${txt(12, 30, 'Flashing red: you MUST stop', 12, '#ffd23f')}${txt(12, 140, 'Train gone, lights still flashing? Wait:', 11)}${txt(12, 156, 'another one is coming. Never stop on the crossing.', 11)}`,
+    'Level crossing: steady amber, then flashing red lights and an alarm; you must stop and wait while the red lights flash'
+  );
+}
+
+function emergencyVehicle(): string {
+  return svg(
+    `${road(60, 60)}${centre(90)}${car(240, 105, '#2f8a5f', 0)}
+    <g transform="translate(90,105)"><rect x="-28" y="-12" width="56" height="24" rx="4" fill="#f4f4f4"/><rect x="-28" y="-3" width="56" height="6" fill="#2a7d3a"/><rect x="0" y="-15" width="10" height="5" fill="#2f6fe0"/></g>
+    <path d="M250 120 L280 128" stroke="#ffd23f" stroke-width="3"/>
+    ${txt(12, 30, 'Blue lights behind: stay calm', 13, '#ffd23f')}
+    ${txt(12, 156, 'Let it pass when it’s safe and legal. No red lights, no kerbs.', 11)}`,
+    'An ambulance with blue lights behind you: pull over when it is safe and legal to let it pass'
+  );
+}
+
+function breakdown(): string {
+  return svg(
+    `${road(60, 60)}${car(260, 105, '#2f8a5f', 0)}
+    <circle cx="236" cy="99" r="4" fill="#f28c1b"/><circle cx="236" cy="111" r="4" fill="#f28c1b"/>
+    <polygon points="90,118 100,100 110,118" fill="none" stroke="#e23b2e" stroke-width="3"/>
+    <path d="M110 140 L236 140" stroke="#fff" stroke-width="2"/><polygon points="236,135 244,140 236,145" fill="#fff"/><polygon points="110,135 102,140 110,145" fill="#fff"/>
+    ${txt(140, 156, 'at least 45 m', 12)}${txt(12, 30, 'Hazard lights on, triangle behind', 13, '#ffd23f')}
+    ${txt(12, 46, 'Never a triangle on a motorway', 11)}`,
+    'Breakdown: hazard warning lights on and a warning triangle at least 45 metres behind, but never on a motorway'
+  );
+}
+
+function drinkDrive(): string {
+  return panel(
+    `${txt(20, 34, 'Drink drive limits (England)', 14, '#ffd23f')}
+    ${[
+      ['Breath', '35 µg / 100 ml'],
+      ['Blood', '80 mg / 100 ml'],
+      ['Urine', '107 mg / 100 ml']
+    ]
+      .map(([k, v], i) => `<rect x="20" y="${50 + i * 30}" width="300" height="24" rx="6" fill="#ffffff22"/>${txt(30, 67 + i * 30, k, 12)}${txt(150, 67 + i * 30, v, 12)}`)
+      .join('')}
+    ${txt(20, 158, 'There is no safe amount. If you drink, don’t drive.', 11.5)}`,
+    'Drink drive limits in England: breath 35 micrograms per 100 ml, blood 80 mg per 100 ml, urine 107 mg per 100 ml',
+    '#5a2330'
+  );
+}
+
+function newDrivers(): string {
+  const dots = Array.from({ length: 6 }, (_, i) => `<circle cx="${60 + i * 44}" cy="80" r="16" fill="#e23b2e"/>${txt(55 + i * 44, 85, String(i + 1), 13)}`).join('');
+  return panel(
+    `${txt(20, 34, 'New drivers: the first two years', 14, '#ffd23f')}${dots}
+    ${txt(20, 124, '6 points = licence revoked. Back to L plates,', 12)}${txt(20, 142, 'and both tests again.', 12)}
+    ${txt(20, 160, 'A hand-held phone alone is 6 points and £200.', 11)}`,
+    'New drivers: six penalty points within two years of passing and your licence is revoked; a hand-held phone offence is six points',
+    '#2b3440'
+  );
+}
+
+function ecoDriving(): string {
+  return panel(
+    `${txt(20, 30, 'Eco driving is safe driving', 14, '#ffd23f')}
+    ${[
+      ['👀', 'Look well ahead: ease off early'],
+      ['🦶', 'Gentle on the pedals'],
+      ['🧳', 'Empty boot, no roof box'],
+      ['⏸', 'Waiting? Switch off (rule 123)'],
+      ['🔌', 'EV: quiet, so watch for pedestrians']
+    ]
+      .map(([i, s], k) => `<text x="22" y="${58 + k * 24}" font-size="15">${i}</text>${txt(48, 58 + k * 24, s, 12)}`)
+      .join('')}`,
+    'Eco driving: look ahead, be gentle with the pedals, lose weight and drag, do not idle, and in an electric car remember it is quiet'
+  );
+}
+
+function warningLights(): string {
+  const lights: Array<[string, string, string]> = [
+    ['#e23b2e', 'Red', 'Stop when safe: oil, brakes, temperature'],
+    ['#f2a20c', 'Amber', 'Get it checked soon: engine, ABS, tyres'],
+    ['#4fbf74', 'Green', 'Information: lights, indicators on'],
+    ['#2f6fe0', 'Blue', 'Main beam is on']
+  ];
+  return panel(
+    `${txt(20, 28, 'Dashboard warning lights', 14, '#ffd23f')}
+    ${lights.map(([c, n, s], i) => `<circle cx="34" cy="${52 + i * 30}" r="10" fill="${c}"/>${txt(52, 57 + i * 30, n, 12)}${txt(104, 57 + i * 30, s, 10.5, '#fff', false)}`).join('')}`,
+    'Dashboard warning lights: red means stop when safe, amber means get it checked, green and blue are information',
+    '#1d2327'
+  );
+}
+
+function satnav(): string {
+  return panel(
+    `<rect x="70" y="24" width="200" height="110" rx="14" fill="#11161c" stroke="#9aa3ab" stroke-width="3"/>
+    <path d="M170 120 L170 70 L210 70" stroke="#4fbf74" stroke-width="8" fill="none"/><polygon points="206,60 224,70 206,80" fill="#4fbf74"/>
+    <circle cx="170" cy="120" r="7" fill="#2f6fe0"/>${txt(84, 46, 'In 200 m, turn right', 12)}
+    ${txt(20, 156, 'Wrong turn? Not a fault, if you do it safely.', 12, '#ffd23f')}`,
+    'A sat nav showing turn right in 200 metres; taking a wrong turn is not a fault if you do it safely',
+    '#2b3440'
+  );
+}
+
+function theoryTest(): string {
+  return panel(
+    `<rect x="16" y="20" width="148" height="128" rx="10" fill="#ffffff1c"/><rect x="176" y="20" width="148" height="128" rx="10" fill="#ffffff1c"/>
+    ${txt(28, 44, 'Multiple choice', 13, '#ffd23f')}${txt(28, 72, '50 questions', 12)}${txt(28, 92, '57 minutes', 12)}${txt(28, 120, 'Pass: 43', 16)}
+    ${txt(188, 44, 'Hazard perception', 13, '#ffd23f')}${txt(188, 72, '14 clips', 12)}${txt(188, 92, 'up to 5 pts a hazard', 12)}${txt(188, 120, 'Pass: 44/75', 16)}
+    ${txt(70, 164, 'Pass both parts on the same day', 11.5)}`,
+    'The theory test: 50 multiple-choice questions in 57 minutes with a pass mark of 43, and 14 hazard clips with a pass mark of 44 out of 75',
+    '#2e5c8a'
+  );
+}
+
+function practicalTest(): string {
+  return panel(
+    `${txt(20, 28, 'The practical test (about 40 minutes)', 13, '#ffd23f')}
+    ${[
+      '👓 Eyesight: a number plate at 20 m',
+      '❓ Tell me: explain a safety check',
+      '🚗 General driving, maybe a manoeuvre',
+      '🧭 Independent driving: ~20 minutes',
+      '🙋 Show me: do it while driving'
+    ]
+      .map((s, i) => txt(22, 54 + i * 22, s, 12, '#fff', false))
+      .join('')}
+    ${txt(22, 164, 'Pass: 15 driving faults or fewer, no serious or dangerous', 10.5, '#ffd23f')}`,
+    'The practical test: eyesight check, tell me question, general driving, independent driving and a show me question; pass with 15 or fewer driving faults and no serious or dangerous faults'
+  );
+}
+
+function grandTour(): string {
+  return panel(
+    `<circle cx="60" cy="80" r="30" fill="#c58b5b"/><circle cx="170" cy="80" r="30" fill="#7a4f9a"/><circle cx="280" cy="80" r="30" fill="#3f7f9a"/>
+    <path d="M92 80 L136 80 M202 80 L246 80" stroke="#ffd23f" stroke-width="4" stroke-dasharray="7 5"/>
+    ${txt(40, 85, 'Leg 1', 12)}${txt(150, 85, 'Leg 2', 12)}${txt(260, 85, 'Leg 3', 12)}
+    ${txt(22, 130, 'Little Ashby', 11)}${txt(138, 130, 'Mill Town', 11)}${txt(250, 130, 'A386 · A30', 11)}
+    ${txt(30, 160, 'One test: faults add up across all three legs', 12, '#ffd23f')}`,
+    'The Grand Tour: Little Ashby, then Mill Town, then the A386 and A30, marked as one test',
+    '#1d2a3a'
+  );
+}
+
+function graduation(): string {
+  return panel(
+    `<text x="170" y="70" text-anchor="middle" font-size="48">🎓</text>
+    ${txt(170, 108, '30 days to expert', 18, '#ffd23f').replace('<text ', '<text text-anchor="middle" ')}
+    ${txt(170, 132, 'Next: provisional licence, real lessons,', 12).replace('<text ', '<text text-anchor="middle" ')}
+    ${txt(170, 150, 'theory test, then the practical.', 12).replace('<text ', '<text text-anchor="middle" ')}`,
+    'Graduation: thirty days to expert; next, a provisional licence, real lessons, the theory test and the practical test',
+    '#5a3a8a'
+  );
 }

@@ -188,7 +188,7 @@ describe('town layout', () => {
     const ids = new Set(TOWN.markers.map((m) => m.id));
     for (const d of CURRICULUM.filter((c) => c.available)) {
       const l = getLesson(d.day)!;
-      if (l.sceneId !== 'town') continue;
+      if (l.sceneId !== 'town' || !l.test) continue;
       expect(ids.has(l.test.finishMarker), `day ${d.day} finish`).toBe(true);
       for (const dir of l.test.directions) if (dir.marker) expect(ids.has(dir.marker)).toBe(true);
       for (const st of l.guided?.steps ?? []) {
@@ -227,7 +227,8 @@ describe('Week 1 content integrity', () => {
         for (const n of q.rules) expect(RULES[n], `day ${d.day} ${q.id} rule ${n}`).toBeDefined();
         expect(q.answer).toBeLessThan(q.options.length);
       }
-      expect(l.quiz.length).toBeGreaterThanOrEqual(3);
+      // The mock theory day is all questions already; it has no quiz of its own.
+      expect(l.quiz.length).toBeGreaterThanOrEqual(l.theory ? 0 : 3);
       expect(l.quiz.length).toBeLessThanOrEqual(5);
       const words = l.briefing.reduce((n, s) => n + s.say.split(/\s+/).length, 0);
       const secs = words / 2.6;

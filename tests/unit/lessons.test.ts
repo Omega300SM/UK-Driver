@@ -46,10 +46,10 @@ describe('lesson content', () => {
         }
         expect(best, `${what} route line doesn't reach marker ${id}`).toBeLessThan(1.5);
       };
-      if (!lesson.test.manoeuvre) reaches(lesson.test.hint, lesson.test.finishMarker, 'test');
+      if (lesson.test && !lesson.test.manoeuvre) reaches(lesson.test.hint, lesson.test.finishMarker, 'test');
       const lastStop = [...(lesson.guided?.steps ?? [])].reverse().find((st) => /^stoppedAt\./.test(st.await));
       if (lastStop) reaches(lesson.guided?.hint, lastStop.await.split('.')[1], 'guided');
-      expect(ids.has(lesson.test.finishMarker), 'finish marker').toBe(true);
+      if (lesson.test) expect(ids.has(lesson.test.finishMarker), 'finish marker').toBe(true);
       for (const s of lesson.guided?.steps ?? []) {
         const m = /^(zone|stoppedAt|marker|parkedIn)\.(.+)$/.exec(s.await);
         if (m) expect(ids.has(m[2]), s.await).toBe(true);
@@ -59,5 +59,44 @@ describe('lesson content', () => {
         if (r) expect(L.roundabouts?.some((rb) => rb.id === r[2]), s.await).toBe(true);
       }
     });
+  }
+});
+
+/** Hint lines and starts on the road, finish markers present, for Grand Tour legs and hazard clips. */
+const onRoad = (L: SceneLayout, pts: Array<[number, number]>, what: string) => {
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, az] = pts[i - 1];
+    const [bx, bz] = pts[i];
+    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az)));
+    for (let k = 0; k <= n; k++) {
+      const x = ax + ((bx - ax) * k) / n;
+      const z = az + ((bz - az) * k) / n;
+      expect(isDrivable(L, x, z), `${what} at ${x.toFixed(1)},${z.toFixed(1)}`).toBe(true);
+    }
+  }
+};
+
+describe('Week 4 content', () => {
+  for (const d of CURRICULUM.filter((c) => c.available)) {
+    const lesson = getLesson(d.day)!;
+    for (const [i, leg] of (lesson.test?.legs ?? []).entries()) {
+      it(`Day ${d.day} leg ${i + 2} (${leg.title}): start, route and markers`, () => {
+        const L = SCENES[leg.sceneId]!;
+        expect(L, leg.sceneId).toBeDefined();
+        if (leg.start) expect(isDrivable(L, leg.start.x, leg.start.z), 'start').toBe(true);
+        onRoad(L, leg.hint ?? [], 'hint');
+        const ids = new Set(L.markers.map((m) => m.id));
+        expect(ids.has(leg.finishMarker), 'finish marker').toBe(true);
+        for (const dir of leg.directions) if (dir.marker) expect(ids.has(dir.marker), dir.marker).toBe(true);
+      });
+    }
+    for (const clip of lesson.hazards?.clips ?? []) {
+      it(`Day ${d.day} hazard clip ${clip.id}: start and route on the road`, () => {
+        const L = SCENES[clip.sceneId]!;
+        expect(isDrivable(L, clip.start.x, clip.start.z), 'start').toBe(true);
+        onRoad(L, [[clip.start.x, clip.start.z], ...clip.route.map(([x, z]) => [x, z] as [number, number])], 'route');
+        expect(isDrivable(L, clip.hazard.from.x, clip.hazard.from.z), 'hazard start').toBe(true);
+      });
+    }
   }
 });

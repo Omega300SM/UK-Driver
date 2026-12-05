@@ -4,7 +4,7 @@ import { CURRICULUM, WORLDS } from '../../content/curriculum';
 import { lockState, levelFor } from '../../scoring/progress';
 import { ENGLAND_PATH } from '../../ui/diagrams';
 import { maggieSvg } from '../../instructor/maggie';
-import { startLesson, goSettings } from '../nav';
+import { startLesson, goSettings, startMockTheory } from '../nav';
 import { toast } from './common';
 import { sfx, unlockAudio } from '../../platform/audio';
 import { unlockSpeech } from '../../platform/speech';
@@ -91,6 +91,34 @@ export function homeScreen(): Screen {
     }
     list.append(row);
   }
+
+  // The full-length mock theory test, once the knowledge is there to test.
+  const mockOpen = !!save.days[21]?.passed;
+  list.append(
+    h('div', { class: 'world-head' }, h('h2', { style: { fontSize: '17px' } }, 'Practice'), h('small', {}, 'Doesn’t affect your progress')),
+    h(
+      'div',
+      { class: 'day-row' },
+      h(
+        'button',
+        {
+          class: `day ${mockOpen ? 'open' : 'locked'}`,
+          'data-testid': 'mock-theory',
+          onclick: () => {
+            unlockAudio();
+            unlockSpeech();
+            sfx.tap();
+            if (mockOpen) return startMockTheory();
+            toast('The full mock theory test opens once you’ve passed Week 3.');
+          }
+        },
+        h('div', { class: 'n' }, 'MOCK THEORY'),
+        h('div', { class: 't' }, 'Full test: 50 questions in 57 minutes'),
+        h('div', { class: 'lock' }, mockOpen ? (save.mockTheoryBest !== undefined ? `Best ${save.mockTheoryBest}/50` : 'Start') : '🔒 Pass Week 3 first'),
+        h('div', { class: 's' }, '')
+      )
+    )
+  );
 
   const el = h('div', { class: 'screen home', 'data-testid': 'home' }, top, h('div', { class: 'home-body' }, map, list));
   return { el };

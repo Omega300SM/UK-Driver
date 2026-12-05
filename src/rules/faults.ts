@@ -384,6 +384,18 @@ export const FAULTS = {
     message: 'We stopped on the School Keep Clear markings. Don’t stop or park near a school entrance: children need to see and be seen.',
     rules: [243]
   },
+  'tell-me': {
+    severity: 'minor',
+    category: 'Vehicle safety questions',
+    message: 'That “tell me” answer wasn’t right. On the real test a wrong answer is a driving fault, so it’s worth learning all fourteen.',
+    rules: [97]
+  },
+  'show-me': {
+    severity: 'minor',
+    category: 'Vehicle safety questions',
+    message: 'I asked you to show me a control while we were driving, and it didn’t happen. Find it without looking down for long, and keep the car under control.',
+    rules: [97, 150]
+  },
   'time-up': {
     severity: 'serious',
     category: 'Timed challenge',

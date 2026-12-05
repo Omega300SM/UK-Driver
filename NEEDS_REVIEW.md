@@ -70,6 +70,23 @@ Items to check with a human (ideally an ADI) before release. Rule text was check
 | 267–271, 273, 275 | Overtaking on motorways (not on the left except in queues), hard shoulder, emergency areas, leaving (signal, countdown markers), breakdowns | Days 18, 19 |
 | Typical stopping distances | 12, 23, 36, 53, 73, 96 m at 20–70 mph | Day 16 emergency stop and diagram |
 
+## Verified against gov.uk (Week 4, Days 22–30), 5 December 2026
+| Source | Topic | Used for |
+|------|-------|----------|
+| Theory test (gov.uk/theory-test) | 50 multiple-choice questions in 57 minutes, pass mark 43; hazard perception 14 clips (one with two hazards), up to 5 points per hazard, 75 points, pass mark 44; clicking continuously or in a pattern scores 0; both parts must be passed | Days 22, 27, full mock |
+| Practical test (gov.uk/driving-test) | About 40 minutes with ~35 minutes of driving; eyesight (number plate at 20 m); independent driving ~20 minutes with a sat nav or signs (a wrong turn isn’t a fault); “tell me” at the start, “show me” while driving; pass with ≤15 driving faults and no serious or dangerous | Days 26, 28, 29 |
+| Show me, tell me (DVSA list) | 14 “tell me” and 7 “show me” questions; the game uses 12 tell me (paraphrased) and 3 show me (lights, horn, front washers) | `src/content/showMeTellMe.ts` |
+| New drivers | Licence revoked at 6+ points within 2 years of passing | Days 24, 30 |
+| 90–92, 95, 96 | Fitness, tiredness, vision (20 m), drink drive limits (England: breath 35 µg/100 ml, blood 80 mg/100 ml, urine 107 mg/100 ml), drugs | Day 24 |
+| 123, 149, 150 | No unnecessary idling; MUST NOT use a hand-held phone (6 points, £200); distraction from in-car systems | Days 24–26 |
+| 219, 223 | Emergency vehicles; buses pulling out | Day 23 |
+| 228–230, 234–236 | Ice and snow (clear all windows, stopping distances up to 10×), fog, fog lights only under ~100 m visibility (MUST NOT otherwise) | Day 23 |
+| 126 (tunnels) | Two-second gap, 5 m when stopped | Day 23 |
+| 239 | EV charging advice | Day 25 |
+| 274, 286 | Breakdowns (triangle at least 45 m, never on motorways); collisions (stop, give details, report within 24 h) | Days 23, 24 |
+| 288, 291, 293, 299 | Road works (temporary limits MUST); level crossings (MUST obey flashing red; breakdown on a crossing) | Day 23 |
+| Annex 3, 5, 6 | Documents (licence, insurance, tax, MOT at 3 years, SORN; learners and supervisors 21+ with 3 years’ licence; L plates); penalties; maintenance (tread 1.6 mm, warning lights) | Days 24, 25, 30 |
+
 ## Game-design choices that are *not* Highway Code rules
 - **Fault severities.** The game decides which mistakes are minor, serious or dangerous. These mirror the spirit of DVSA marking but are simplified. DVSA examiners judge each fault in context. An ADI should review the table in `src/rules/faults.ts`.
 - **"Mirror check within 4 seconds before signalling/moving off."** The Highway Code says "in good time". 4 s is a game tuning value.
@@ -98,11 +115,14 @@ Items to check with a human (ideally an ADI) before release. Rule text was check
 
 - **Week 3 severities (in `FAST_TUNING`).** Following under 2 s (4 s in the wet) for 3 s: minor; under 0.9 s: serious. Lane change without a mirror check in the last 6 s, or without a signal: minor. Crossing a slip road’s solid line: minor; joining into a gap under 1.6 s of the car behind: serious; joining below 40 mph: minor. Sitting in lane 2 or 3 for 15 s with lane 1 clear: minor (lane hogging). Undertaking a moving vehicle: minor. Hard shoulder for 2 s, a red-X lane for 0.5 s, reversing on a motorway: serious. The wrong way down a carriageway: dangerous. Stopping on a motorway for 3 s: serious. More than 5 mph over a bend’s advisory speed: minor. No headlights in the dark or in fog for 4 s: serious; main beam dazzling someone for 2.5 s: minor.
 - **Week 3 world.** Lanes and motorway lanes are 3.65 m; the single-track lane is 3.6 m with 28 m passing places. Slip roads, tapers and corners are simplified rectangles. Variable limits are fixed per gantry (60 then 50), not reacting to traffic. Lorries cruise at about three-quarters of the limit; AI keeps about a 1.9 s gap and never tailgates or undertakes.
+- **Week 4 hazard perception.** Binary scoring (the player asked for the simpler version): a clip scores if you tap the hazard road user on screen while it’s in view, after it appears; more than 10 taps voids the clip. The real test scores 5 to 1 by timing window. Passing the lesson needs 4 of 6 (66%), close to the real 44/75. Hazards are road users from earlier lessons (oncoming cars, a cyclist, a horse rider, a van on a single-track lane, a tractor); there are no pedestrians stepping out, emergency vehicles or level crossings in the maps yet, so those are taught in the briefing and quiz only.
+- **Week 4 mock tests.** Day 27 is half length: 25 questions in 29 minutes, pass 22 (88%, close to 43/50). Questions are drawn from every earlier lesson’s quiz, not the official DVSA bank. A wrong “tell me” or no “show me” within 15 s is a driving fault, as on the real test. The Grand Tour adds up faults across its three legs against one 15-fault limit.
+- **Week 4 drives reuse earlier test routes** (Combe Lane in fog for Day 23, the Mill Town crossings for Day 24, Church Street for Day 25, the Market Town Test loop for Days 26 and 29, the Magic Roundabout for Day 28, the Ringway and the A30 for the Grand Tour’s later legs).
 - **Wet grip.** Braking grip is 60% in the wet; the emergency-stop report doubles the typical figure in the rain, as the Highway Code says stopping distances “at least double”.
 
 ## Still to verify (future days)
-- Mock theory test format (50 questions, 57 minutes, 43 to pass) and hazard perception (14 clips, 44/75) — confirm on gov.uk before Day 27.
-- New-driver rules (6 points within 2 years), ULEZ/CAZ details — confirm before Day 24.
+- ULEZ / clean air zone details aren’t covered; add if a London or city map is built.
+- Penalty amounts (6 points and £200 for a phone) change from time to time; re-check before each release.
 - 20 mph defaults differ in Wales; English 20 mph zones are set by local councils — keep England-only wording.
 
 ## Tooling

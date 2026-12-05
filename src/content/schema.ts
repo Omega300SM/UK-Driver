@@ -62,6 +62,19 @@ export type DiagramId =
   | 'smart-motorway'
   | 'night-lights'
   | 'devon-run'
+  | 'hazard-perception'
+  | 'level-crossing'
+  | 'emergency-vehicle'
+  | 'breakdown'
+  | 'drink-drive'
+  | 'new-drivers'
+  | 'eco-driving'
+  | 'warning-lights'
+  | 'satnav'
+  | 'theory-test'
+  | 'practical-test'
+  | 'grand-tour'
+  | 'graduation'
   | 'none';
 
 /** A road sign drawn from the procedural sign set. */
@@ -173,6 +186,8 @@ export interface ScriptedCar {
   colour?: number;
   /** A cyclist or horse rider instead of a car (keeps to `speed`). */
   kind?: RoadUserKind;
+  /** Hazard perception: this is the developing hazard the player should tap. */
+  hazard?: boolean;
 }
 
 export type RoadUserKind = 'car' | 'bike' | 'horse' | 'lorry' | 'tractor';
@@ -189,20 +204,78 @@ export interface DriveSetup {
   conditions?: Conditions;
 }
 
+/**
+ * Hazard perception clip: a short scripted drive (the car drives itself) in
+ * one of the maps. One scripted road user is the developing hazard; the player
+ * taps it on screen once it starts to develop.
+ */
+export interface HazardClip {
+  id: string;
+  title: string;
+  sceneId: SceneId;
+  start: { x: number; z: number; heading: number };
+  /** Where the car drives: x, z, speed (m/s; 0 = stop there). */
+  route: Array<[number, number, number]>;
+  traffic?: TrafficLevel;
+  conditions?: Conditions;
+  /** The developing hazard (released when the car reaches `when`). */
+  hazard: ScriptedCar;
+  others?: ScriptedCar[];
+  /** Clip length in seconds of game time. */
+  lengthS: number;
+  /** Maggie's explanation afterwards: what developed, and what you'd do. */
+  explain: string;
+  rules: number[];
+}
+
+export type SceneId = 'carPark' | 'town' | 'millTown' | 'devon';
+export type ChecksId = 'carPark' | 'town' | 'millTown' | 'devon';
+
+/** A "show me" question asked while driving: the player operates the control. */
+export interface ShowMe {
+  /** Asked when the car first enters this area. */
+  at: Rect;
+  control: 'lights' | 'horn' | 'wipers';
+  /** Defaults to the DVSA wording for that control. */
+  ask?: string;
+}
+
+/** One stage of a multi-map test (the Grand Tour). */
+export interface TestLeg extends DriveSetup {
+  sceneId: SceneId;
+  checks: ChecksId;
+  /** Shown between legs ("On to Mill Town"). */
+  title: string;
+  intro: string;
+  directions: TestDirection[];
+  finishMarker: string;
+  finishSay: string;
+  timeLimitS: number;
+  pullUp?: boolean;
+  showMe?: ShowMe;
+}
+
 export interface LessonContent {
   day: number;
   world: WorldId;
   title: string;
   subtitle: string;
-  sceneId: 'carPark' | 'town' | 'millTown' | 'devon';
+  sceneId: SceneId;
   /** Which rule set marks the drives. */
-  checks: 'carPark' | 'town' | 'millTown' | 'devon';
+  checks: ChecksId;
   boss?: boolean;
   briefing: BriefingSlide[];
   drill?: { intro: string; items: DrillItem[]; outro: string };
   guided?: { intro: string; steps: GuidedStep[]; outro: string } & DriveSetup;
   free?: { intro: string; hints: string[] } & DriveSetup;
-  test: {
+  /** Hazard perception clips (Days 22 and 27). Scored like a test. */
+  hazards?: { intro: string; clips: HazardClip[]; /** % of hazards to spot to pass this part. */ passPct: number };
+  /** Mock theory test (Day 27): questions drawn from every lesson's quiz. */
+  theory?: { intro: string; count: number; minutes: number; passMark: number };
+  /** Graduation day: ends with the certificate instead of a result. */
+  graduation?: boolean;
+  /** The driving test. Lessons without one (hazards, theory, graduation) leave it out. */
+  test?: {
     intro: string;
     directions: TestDirection[];
     /** Marker id the candidate must stop at to finish. */
@@ -215,6 +288,14 @@ export interface LessonContent {
     timed?: boolean;
     /** The finish is a parking manoeuvre into the finish marker (bay or gap). */
     manoeuvre?: 'bay' | 'parallel';
+    /** A "tell me" question before moving off (wrong answer: a driving fault). */
+    tellMe?: boolean;
+    /** A "show me" question while driving. */
+    showMe?: ShowMe;
+    /** Directions come from a sat nav panel instead of Maggie (independent driving). */
+    satnav?: boolean;
+    /** Further legs in other maps after this one (the Grand Tour). */
+    legs?: TestLeg[];
   } & DriveSetup;
   quiz: QuizQuestion[];
   /** Rules this lesson cites; used in briefing and debrief. */

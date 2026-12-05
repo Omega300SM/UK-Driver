@@ -2,7 +2,7 @@ import { h, type Screen } from '../router';
 import type { LessonSession } from '../session';
 import { app, now, persist } from '../state';
 import { tally, groupFaults } from '../../scoring/dvsa';
-import { scoreLesson, type LessonResult } from '../../scoring/lessonScore';
+import { scoreLesson, examScore, type LessonResult } from '../../scoring/lessonScore';
 import { recordResult, type RecordOutcome } from '../../scoring/progress';
 import { debriefLines } from '../../instructor/feedback';
 import { SpeechBubble } from '../../instructor/bubble';
@@ -16,11 +16,14 @@ import { sfx } from '../../platform/audio';
 export function debriefScreen(s: LessonSession): Screen {
   const t = tally(s.testFaults);
   const prevPassed = !!app.save.days[s.lesson.day]?.passed;
-  const result: LessonResult = scoreLesson({ tally: t, quizCorrect: s.quizCorrect, quizTotal: s.quizTotal, guidedCompletion: s.guidedCompletion }, !prevPassed);
+  const exam = s.lesson.test ? undefined : sessionExam(s);
+  const result: LessonResult = scoreLesson({ tally: t, quizCorrect: s.quizCorrect, quizTotal: s.quizTotal, guidedCompletion: s.guidedCompletion, exam }, !prevPassed);
   const outcome: RecordOutcome = recordResult(app.save, s.lesson.day, result, s.testFaults, now(), s.lesson.badge);
   persist();
 
-  const lines = debriefLines(result, t, s.testFaults, { correct: s.quizCorrect, total: s.quizTotal, questions: s.lesson.quiz }, { boss: s.lesson.boss });
+  const lines = exam
+    ? examLines(s, result)
+    : debriefLines(result, t, s.testFaults, { correct: s.quizCorrect, total: s.quizTotal, questions: s.lesson.quiz }, { boss: s.lesson.boss });
   const bubble = new SpeechBubble({ size: 56, mood: result.passed ? 'proud' : 'concerned' });
 
   const stars = h('div', { class: 'stars', 'aria-label': `${result.stars} of 3 stars`, 'data-testid': 'stars', 'data-stars': String(result.stars) });
@@ -86,14 +89,19 @@ export function debriefScreen(s: LessonSession): Screen {
     h(
       'div',
       { class: 'breakdown' },
-      h('div', {}, h('b', {}, `${Math.round(result.testPct)}%`), h('small', {}, `Test · ${t.minors} DF / ${t.serious} S / ${t.dangerous} D`)),
+      ...(exam
+        ? [
+            s.lesson.theory ? h('div', { 'data-testid': 'theory-score' }, h('b', {}, `${s.theoryCorrect}/${s.theoryTotal}`), h('small', {}, `Theory · pass ${s.lesson.theory.passMark}`)) : null,
+            s.lesson.hazards ? h('div', { 'data-testid': 'hazard-score' }, h('b', {}, `${s.hazardSpotted}/${s.hazardTotal}`), h('small', {}, 'Hazards spotted')) : null
+          ]
+        : [h('div', {}, h('b', {}, `${Math.round(result.testPct)}%`), h('small', {}, `Test · ${t.minors} DF / ${t.serious} S / ${t.dangerous} D`))]),
       h('div', {}, h('b', {}, `${s.quizCorrect}/${s.quizTotal}`), h('small', {}, 'Quiz')),
-      h('div', {}, h('b', {}, `${Math.round(result.guidedPct)}%`), h('small', {}, 'Guided drive'))
+      s.lesson.guided ? h('div', {}, h('b', {}, `${Math.round(result.guidedPct)}%`), h('small', {}, 'Guided drive')) : null
     ),
     h('p', { class: 'small-print', style: { margin: '0' } }, nextInfo),
     badgesEl,
     h('h2', { style: { fontSize: '18px' } }, 'Maggie’s notes'),
-    faultList,
+    exam ? hazardList(s) : faultList,
     h('div', { class: 'small-print' }, 'Today’s Highway Code rules: ', ruleChips(s.lesson.rules)),
     h('div', { class: 'footer-row', style: { padding: '6px 0 24px', flexWrap: 'wrap' } }, retry, home)
   );
@@ -122,4 +130,56 @@ export function debriefScreen(s: LessonSession): Screen {
       bubble.stop();
     }
   };
+}
+
+function sessionExam(s: LessonSession) {
+  const l = s.lesson;
+  return examScore({
+    hazards: l.hazards ? { spotted: s.hazardSpotted, total: s.hazardTotal, passPct: l.hazards.passPct } : undefined,
+    theory: l.theory ? { correct: s.theoryCorrect, total: s.theoryTotal, passMark: l.theory.passMark } : undefined
+  });
+}
+
+/** Maggie's lines for a hazard perception or mock theory lesson. */
+function examLines(s: LessonSession, r: LessonResult): string[] {
+  const l = s.lesson;
+  const out: string[] = [];
+  if (l.theory) {
+    const ok = s.theoryCorrect >= l.theory.passMark;
+    out.push(`Theory: ${s.theoryCorrect} out of ${s.theoryTotal}. ${ok ? 'That’s over the pass mark.' : `You need ${l.theory.passMark}. Read the questions slowly: the clue is usually in the wording.`}`);
+  }
+  if (l.hazards) {
+    const missed = s.hazardResults.filter((h) => !h.spotted).length;
+    const spam = s.hazardResults.some((h) => h.tooMany);
+    out.push(
+      missed
+        ? `Hazards: you spotted ${s.hazardSpotted} of ${s.hazardTotal}. ${spam ? 'Tapping all the time scores nothing on the real test, so wait for something to develop. ' : ''}Look for the clues: a brake light, a ball, a door opening.`
+        : 'Every hazard spotted. Your eyes are doing the driving now, which is exactly right.'
+    );
+  }
+  if (s.quizTotal && s.quizCorrect < s.quizTotal) out.push(`On today’s questions, ${s.quizCorrect} out of ${s.quizTotal}.`);
+  out.push(r.passed ? 'That part of the test wouldn’t worry me now. See you tomorrow.' : 'Not quite there yet. Have another go; it gets easier every time.');
+  return out;
+}
+
+/** Per-clip hazard results for the notes. */
+function hazardList(s: LessonSession): HTMLElement {
+  const list = h('div', { class: 'fault-list' });
+  const clips = s.lesson.hazards?.clips ?? [];
+  for (const r of s.hazardResults) {
+    const c = clips.find((x) => x.id === r.id);
+    if (!c) continue;
+    list.append(
+      h(
+        'div',
+        { class: `fault ${r.spotted ? '' : 'serious'}`, style: r.spotted ? { borderLeftColor: '#4fbf74' } : {} },
+        h('div', { class: 'sev' }, r.tooMany ? 'Too many taps' : r.spotted ? `Spotted${r.reactS !== undefined ? ` in ${r.reactS.toFixed(1)} s` : ''}` : 'Missed'),
+        h('div', { class: 'cat' }, c.title),
+        h('p', {}, c.explain),
+        ruleChips(c.rules)
+      )
+    );
+  }
+  if (!s.hazardResults.length && s.lesson.theory) list.append(h('div', { class: 'fault', style: { borderLeftColor: '#4fbf74' } }, h('div', { class: 'cat' }, 'Mock theory test'), h('p', {}, 'Your wrong answers were reviewed on the results page.')));
+  return list;
 }

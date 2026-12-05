@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { h, type Screen } from '../router';
 import type { LessonSession, Stage } from '../session';
 import { app, setSetting } from '../state';
-import { goHome, next } from '../nav';
+import { goHome, next, runStage } from '../nav';
 import { stageLabel, toast } from './common';
 import { Renderer } from '../../engine/renderer';
 import { buildScene } from '../../world/scenes';
@@ -30,8 +30,10 @@ import { requestMotionPermission, startTilt, stopTilt, tilt } from '../../platfo
 import type { DriveSetup, GuidedStep, Trigger } from '../../content/schema';
 import { applyConditions, type LightsState } from '../../world/conditions';
 import { devonChecks } from '../../rules/checks/fastRoads';
+import { examinerCheck } from '../../rules/checks/street';
+import { TELL_ME, SHOW_ME } from '../../content/showMeTellMe';
 
-type DriveMode = Extract<Stage, 'guided' | 'free' | 'test'>;
+type DriveMode = Extract<Stage, 'guided' | 'free' | 'test' | 'hazards'>;
 
 /** A step for the scripted driver used by e2e tests and screenshots. */
 export type ScriptStep =
@@ -49,17 +51,30 @@ export type ScriptStep =
 
 /** The driving screen used for guided, free and test drives. */
 export function driveScreen(s: LessonSession, mode: DriveMode): Screen {
-  const lesson = s.lesson;
+  // The Grand Tour's later legs drive in other maps: the session gives us the current leg.
+  const lesson = s.legLesson();
+  const test = lesson.test ?? { intro: '', directions: [], finishMarker: '', finishSay: '', timeLimitS: Infinity };
   const settings = app.save.settings;
-  const setup: DriveSetup = (mode === 'guided' ? lesson.guided : mode === 'free' ? lesson.free : lesson.test) ?? {};
-  const town = lesson.checks !== 'carPark';
+  // Hazard perception: a clip is a short self-driving run in one of the maps.
+  const clip = mode === 'hazards' ? lesson.hazards?.clips[s.hazardIndex] : undefined;
+  const sceneId = clip?.sceneId ?? lesson.sceneId;
+  const checksId = clip ? clip.sceneId : lesson.checks;
+  const setup: DriveSetup =
+    (clip
+      ? { start: clip.start, traffic: clip.traffic ?? 'none', scripted: [{ ...clip.hazard, hazard: true }, ...(clip.others ?? [])], conditions: clip.conditions }
+      : mode === 'guided'
+        ? lesson.guided
+        : mode === 'free'
+          ? lesson.free
+          : lesson.test) ?? {};
+  const town = checksId !== 'carPark';
 
   // ---------- DOM ----------
   const canvas = h('canvas', { class: 'gl', 'aria-label': 'Road view. Swipe left or right to look over your shoulder.' }) as HTMLCanvasElement;
   const hud = h('div', { class: 'hud' });
   // Raindrops on the windscreen when it's raining and the wipers are off.
   const rainGlass = h('div', { class: 'rain-glass', 'aria-hidden': 'true' });
-  const el = h('div', { class: 'screen drive', 'data-testid': `drive-${mode}` }, canvas, rainGlass, hud);
+  const el = h('div', { class: `screen drive${clip ? ' hazard-mode' : ''}`, 'data-testid': `drive-${mode}` }, canvas, rainGlass, hud);
 
   const bubble = new SpeechBubble({ size: 46 });
   const wheel = new SteeringWheel();
@@ -139,7 +154,7 @@ export function driveScreen(s: LessonSession, mode: DriveMode): Screen {
 
   // ---------- World ----------
   const renderer = new Renderer(canvas, settings.lowPower);
-  const world = buildScene(lesson.sceneId);
+  const world = buildScene(sceneId);
   const L = world.layout;
   renderer.scene.add(world.root);
   renderer.scene.background = new THREE.Color(0xbcd9ea);
@@ -147,7 +162,7 @@ export function driveScreen(s: LessonSession, mode: DriveMode): Screen {
   const carMesh = buildPlayerCar();
   renderer.scene.add(carMesh.group);
   // Weather and time of day (Week 3 onwards; other scenes keep their own sky).
-  const conds = applyConditions(renderer.scene, world.root, carMesh.group, setup.conditions ?? {}, L.fogZones ?? [], !!setup.conditions || lesson.sceneId === 'devon');
+  const conds = applyConditions(renderer.scene, world.root, carMesh.group, setup.conditions ?? {}, L.fogZones ?? [], !!setup.conditions || sceneId === 'devon');
   const mirrorCam = new THREE.PerspectiveCamera(55, 3, 0.3, 200);
 
   // AI cars: one instanced mesh each for bodies, cabins and shadows.
@@ -234,7 +249,10 @@ export function driveScreen(s: LessonSession, mode: DriveMode): Screen {
   car.gear = 'P';
   car.handbrake = true;
   car.grip = conds.state().wet ? 0.6 : 1;
-  const rules = new RulesEngine(lesson.checks === 'devon' ? devonChecks() : lesson.checks === 'millTown' ? millTownChecks() : town ? townChecks() : day1Checks(), mode === 'test' ? 'test' : 'coach');
+  const rules = new RulesEngine(
+    clip ? [] : [...(checksId === 'devon' ? devonChecks() : checksId === 'millTown' ? millTownChecks() : town ? townChecks() : day1Checks()), examinerCheck()],
+    mode === 'test' ? 'test' : 'coach'
+  );
   const recorder = new Recorder();
   const traffic = new Traffic(L, setup.traffic ?? 'none', setup.scripted ?? [], 3, start);
   // Traffic lights, crossings and pedestrians (Week 2 onwards).
@@ -353,15 +371,18 @@ export function driveScreen(s: LessonSession, mode: DriveMode): Screen {
       lights = lights === 'off' ? 'dipped' : lights === 'dipped' ? 'main' : 'off';
       sfx.tap();
       refreshHud();
+      if (lights === 'dipped') shownMe('lights');
     },
     wipers() {
       wipers = !wipers;
       sfx.tap();
       refreshHud();
+      if (wipers) shownMe('wipers');
     },
     horn() {
       sfx.horn();
       emit({ type: 'horn', t, speed: car.speed });
+      shownMe('horn');
     },
     camera() {
       cameraMode = cameraMode === 'chase' ? 'cockpit' : 'chase';
@@ -543,15 +564,167 @@ export function driveScreen(s: LessonSession, mode: DriveMode): Screen {
   let finishStoppedFor = 0;
   let finishAskedAt = -1;
 
+  // ---------- Hazard perception (Days 22 and 27) ----------
+  let hazardReleasedAt = -1;
+  let spottedAt = -1;
+  let taps = 0;
+  const MAX_TAPS = 10;
+  const hazardBanner = h('div', { class: 'hazard-banner', 'data-testid': 'hazard-banner' });
+  if (clip) {
+    hazardBanner.textContent = `Clip ${s.hazardIndex + 1} of ${lesson.hazards!.clips.length} · Tap a developing hazard`;
+    el.append(hazardBanner);
+  }
+  const hazardCar = () => traffic.cars.find((c) => c.hazard);
+  /** Where the hazard is on screen (CSS pixels), if it's in view. */
+  function hazardOnScreen(): { x: number; y: number; r: number } | null {
+    const c = hazardCar();
+    if (!c) return null;
+    const r = canvas.getBoundingClientRect();
+    const v = new THREE.Vector3(c.x, 0.9, c.z).project(renderer.camera);
+    if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) return null;
+    // Size on screen from a point a vehicle-length away.
+    const e = new THREE.Vector3(c.x + 2.2, 0.9, c.z).project(renderer.camera);
+    const px = ((v.x + 1) / 2) * r.width + r.left;
+    const py = ((1 - v.y) / 2) * r.height + r.top;
+    const ex = ((e.x + 1) / 2) * r.width + r.left;
+    return { x: px, y: py, r: Math.max(60, Math.abs(ex - px) * 2.5) };
+  }
+  function tapAt(x: number, y: number) {
+    if (!clip || ended) return;
+    taps++;
+    const mark = h('div', { class: 'hazard-flag' });
+    const r = el.getBoundingClientRect();
+    mark.style.left = `${x - r.left}px`;
+    mark.style.top = `${y - r.top}px`;
+    el.append(mark);
+    if (taps > MAX_TAPS) {
+      hazardBanner.textContent = 'Too many taps: this clip won’t score';
+      hazardBanner.classList.add('bad');
+      return;
+    }
+    const at = hazardOnScreen();
+    if (spottedAt < 0 && hazardReleasedAt >= 0 && at && Math.hypot(x - at.x, y - at.y) < at.r) {
+      spottedAt = t;
+      mark.classList.add('hit');
+      sfx.good();
+    }
+  }
+  if (clip) canvas.addEventListener('pointerdown', (e) => tapAt(e.clientX, e.clientY));
+  function hazardLogic() {
+    if (hazardReleasedAt < 0 && hazardCar()) hazardReleasedAt = t;
+    if (t < clip!.lengthS) return;
+    ended = true;
+    autopilot = null;
+    brake.set(true);
+    const tooMany = taps > MAX_TAPS;
+    const spotted = spottedAt >= 0 && !tooMany;
+    const reactS = spotted ? spottedAt - hazardReleasedAt : undefined;
+    s.hazardTotal++;
+    if (spotted) s.hazardSpotted++;
+    s.hazardResults.push({ id: clip!.id, spotted, reactS, tooMany });
+    const head = tooMany ? 'Too many taps' : spotted ? `Spotted, after ${reactS!.toFixed(1)} s` : 'Missed it';
+    const msg = `${spotted ? 'Well spotted. ' : tooMany ? 'Tapping all the time won’t score on the real test either. ' : ''}${clip!.explain}`;
+    bubble.say(msg, spotted ? 'happy' : 'neutral', settings.voice);
+    const last = s.hazardIndex + 1 >= lesson.hazards!.clips.length;
+    el.append(
+      h(
+        'div',
+        { class: 'overlay', 'data-testid': 'hazard-over', 'data-spotted': String(spotted) },
+        h(
+          'div',
+          { class: 'card' },
+          h('h2', {}, `${clip!.title}: ${head}`),
+          h('p', {}, msg),
+          h(
+            'button',
+            {
+              class: 'btn',
+              'data-testid': 'next-clip',
+              onclick: () => {
+                s.hazardIndex++;
+                if (last) next(s);
+                else runStage(s);
+              }
+            },
+            last ? 'See how you did' : 'Next clip'
+          )
+        )
+      )
+    );
+  }
+
+  // ---------- Vehicle safety questions and sat nav (Week 4) ----------
+  let showMeAskedAt = -1;
+  let showMeDone = false;
+  function shownMe(control: 'lights' | 'horn' | 'wipers') {
+    if (mode !== 'test' || !test.showMe || showMeAskedAt < 0 || showMeDone || test.showMe.control !== control) return;
+    showMeDone = true;
+    emit({ type: 'showMe', t, ok: true });
+    bubble.say('Thank you.', 'happy', settings.voice);
+  }
+  const satnavEl = h('div', { class: 'satnav', 'data-testid': 'satnav', hidden: true });
+  el.append(satnavEl);
+  function showSatnav(text: string) {
+    const lower = text.toLowerCase();
+    const arrow = /roundabout/.test(lower) ? '⟳' : /\bleft\b/.test(lower) ? '↰' : /\bright\b/.test(lower) ? '↱' : /pull up|marker|stop/.test(lower) ? '⚑' : '↑';
+    satnavEl.replaceChildren(h('div', { class: 'satnav-arrow' }, arrow), h('div', { class: 'satnav-text' }, text));
+    satnavEl.hidden = false;
+  }
+  /** A "tell me" question before moving off: answered on a card, marked as a driving fault if wrong. */
+  function askTellMe(done: () => void) {
+    const q = TELL_ME[lesson.day % TELL_ME.length];
+    const order = [0, 1, 2].sort(() => (app.e2e ? 0 : Math.random() - 0.5));
+    paused = true;
+    bubble.say(q.question, 'neutral', settings.voice);
+    const answer = (i: number) => {
+      const ok = i === 0;
+      emit({ type: 'tellMe', t, ok });
+      bubble.say(ok ? 'That’s right. Thank you.' : `Not quite. ${q.explain}`, ok ? 'happy' : 'concerned', settings.voice);
+      ov.remove();
+      paused = false;
+      done();
+    };
+    const ov = h(
+      'div',
+      { class: 'overlay', 'data-testid': 'tell-me' },
+      h(
+        'div',
+        { class: 'card' },
+        h('h2', {}, 'Tell me'),
+        h('p', {}, q.question),
+        ...order.map((i) => h('button', { class: 'btn secondary option', 'data-tellme-correct': String(i === 0), onclick: () => answer(i) }, q.options[i]))
+      )
+    );
+    el.append(ov);
+  }
+
   const endTest = (early: boolean) => {
     if (ended) return;
     ended = true;
     s.testEndedEarly = early;
     // Flush any clips still waiting.
     for (const p of pendingClips.splice(0)) s.clips.push({ fault: p.fault, frames: recorder.clip(p.fault.t, 8) });
-    s.testFaults = [...rules.faults];
+    s.testFaults = [...s.priorLegFaults, ...rules.faults];
     accel.set(false);
     autopilot = null;
+    // The Grand Tour: on to the next map, keeping the faults so far.
+    if (!early && s.legsLeft > 0) {
+      const nextLeg = s.lesson.test!.legs![s.leg];
+      s.priorLegFaults = s.testFaults;
+      s.leg++;
+      const n = s.testFaults.length;
+      const msg = `${n === 0 ? 'Not a single fault so far. ' : `${n} ${n === 1 ? 'fault' : 'faults'} so far, but keep going. `}Next: ${nextLeg.title}.`;
+      bubble.say(msg, 'happy', settings.voice);
+      el.append(
+        h(
+          'div',
+          { class: 'overlay', 'data-testid': 'leg-over' },
+          h('div', { class: 'card' }, h('h2', {}, 'Leg complete'), h('p', {}, msg), h('button', { class: 'btn', 'data-testid': 'next-leg', onclick: () => runStage(s) }, `On to ${nextLeg.title}`))
+        )
+      );
+      sfx.good();
+      return;
+    }
     const title = early ? 'I’m going to stop you there' : 'Test complete';
     const msg = early
       ? 'That was a dangerous fault, so in a real test the examiner would end it here. Don’t worry, we’ll look at exactly what happened.'
@@ -569,7 +742,7 @@ export function driveScreen(s: LessonSession, mode: DriveMode): Screen {
   const finishStage = () => {
     if (mode === 'guided') s.guidedCompletion = Math.max(s.guidedCompletion, Math.max(0, stepIdx) / steps.length);
     if (mode === 'test' && !ended) {
-      s.testFaults = [...rules.faults];
+      s.testFaults = [...s.priorLegFaults, ...rules.faults];
     }
     if (mode === 'guided' || mode === 'free') s.beltOn = belt;
     next(s);
@@ -739,7 +912,7 @@ export function driveScreen(s: LessonSession, mode: DriveMode): Screen {
       handbrake: car.handbrake,
       throttle,
       ...(sit ?? {}),
-      ...(lesson.checks === 'devon' ? analyser.fastRoads(t, lights, conds.state(), emit) : {})
+      ...(checksId === 'devon' ? analyser.fastRoads(t, lights, conds.state(), emit) : {})
     });
     if (town && !ended) {
       analyser.junctionLines(t, emit);
@@ -794,6 +967,7 @@ export function driveScreen(s: LessonSession, mode: DriveMode): Screen {
       }
     }
     if (mode === 'test' && !ended) testLogic(dt);
+    if (clip && !ended) hazardLogic();
 
     engineUpdate(Math.min(1, Math.abs(car.speed) / 14 + throttle * 0.35), throttle);
   };
@@ -819,10 +993,10 @@ export function driveScreen(s: LessonSession, mode: DriveMode): Screen {
     return { inside: inside && angleErr < maxAngle, angleErr };
   };
   const parkResult = () => {
-    const kind = lesson.test.manoeuvre;
+    const kind = test.manoeuvre;
     if (!kind) return undefined;
-    const sp = inSpace(lesson.test.finishMarker, 0.15, Math.PI)!; // a little slack for the width of the painted lines
-    const mk = L.markers.find((m) => m.id === lesson.test.finishMarker)!;
+    const sp = inSpace(test.finishMarker, 0.15, Math.PI)!; // a little slack for the width of the painted lines
+    const mk = L.markers.find((m) => m.id === test.finishMarker)!;
     const towardAisle = (mk.z0 + mk.z1) / 2 < (L.markers.find((m) => m.id === 'car-park')?.z0 ?? 0) + 15 ? 0 : Math.PI;
     return {
       kind,
@@ -832,7 +1006,7 @@ export function driveScreen(s: LessonSession, mode: DriveMode): Screen {
       reversedIn: Math.abs(angleDiff(car.heading, towardAisle)) < Math.PI / 2
     };
   };
-  const finishEvent = (): DriveEvent => ({ type: 'finish', t, handbrake: car.handbrake, gear: car.gear, pullUp: lesson.test.pullUp ? pullUpInfo() : undefined, parked: parkResult() });
+  const finishEvent = (): DriveEvent => ({ type: 'finish', t, handbrake: car.handbrake, gear: car.gear, pullUp: test.pullUp ? pullUpInfo() : undefined, parked: parkResult() });
 
   const testLogic = (dt: number) => {
     // Directions are given in order. A direction with an intermediate marker
@@ -848,13 +1022,14 @@ export function driveScreen(s: LessonSession, mode: DriveMode): Screen {
         bubble.say('Not to worry, we’ll carry on.', 'neutral', settings.voice);
       }
     } else {
-      const d = lesson.test.directions[nextDir];
+      const d = test.directions[nextDir];
       if (d && inRect(d.at, car.x, car.z)) {
         nextDir++;
-        bubble.say(d.say, 'happy', settings.voice);
+        if (test.satnav) showSatnav(d.say);
+        bubble.say(test.satnav ? `Sat nav: ${d.say}` : d.say, 'happy', settings.voice);
         if (d.marker) {
           world.setMarker(d.marker);
-          if (d.marker === lesson.test.finishMarker) finishShown = true;
+          if (d.marker === test.finishMarker) finishShown = true;
           else {
             awaitStop = d.marker;
             stopFor = 0;
@@ -863,13 +1038,23 @@ export function driveScreen(s: LessonSession, mode: DriveMode): Screen {
         }
       }
     }
-    const fm = L.markers.find((m) => m.id === lesson.test.finishMarker);
-    const there = lesson.test.manoeuvre ? !!inSpace(lesson.test.finishMarker, 0.6, 0.45)?.inside : !!fm && inRect(fm, car.x, car.z);
+    // "Show me" question while driving: ask on entering its area; 15 seconds to do it.
+    const sm = test.showMe;
+    if (sm && showMeAskedAt < 0 && inRect(sm.at, car.x, car.z)) {
+      showMeAskedAt = t;
+      bubble.say(sm.ask ?? SHOW_ME[sm.control], 'neutral', settings.voice);
+    }
+    if (sm && showMeAskedAt >= 0 && !showMeDone && t - showMeAskedAt > 15) {
+      showMeDone = true;
+      emit({ type: 'showMe', t, ok: false });
+    }
+    const fm = L.markers.find((m) => m.id === test.finishMarker);
+    const there = test.manoeuvre ? !!inSpace(test.finishMarker, 0.6, 0.45)?.inside : !!fm && inRect(fm, car.x, car.z);
     const inFinish = finishShown && there && Math.abs(car.speed) < 0.05;
     finishStoppedFor = inFinish ? finishStoppedFor + dt : 0;
     if (finishStoppedFor > 0.8 && finishAskedAt < 0) {
       finishAskedAt = t;
-      bubble.say(lesson.test.finishSay, 'happy', settings.voice);
+      bubble.say(test.finishSay, 'happy', settings.voice);
     }
     if (finishAskedAt >= 0) {
       const secured = car.handbrake && car.gear === 'P';
@@ -878,8 +1063,8 @@ export function driveScreen(s: LessonSession, mode: DriveMode): Screen {
         endTest(false);
       }
     }
-    if (t > lesson.test.timeLimitS) {
-      if (lesson.test.timed && finishAskedAt < 0) emit({ type: 'timeUp', t });
+    if (t > test.timeLimitS) {
+      if (test.timed && finishAskedAt < 0) emit({ type: 'timeUp', t });
       emit({ type: 'finish', t, handbrake: car.handbrake, gear: car.gear });
       endTest(false);
     }
@@ -982,10 +1167,10 @@ export function driveScreen(s: LessonSession, mode: DriveMode): Screen {
     renderer.render(insetView);
 
     // HUD numbers.
-    const timed = mode === 'test' && !!lesson.test.timed;
+    const timed = mode === 'test' && !!test.timed;
     clockEl.hidden = !timed;
     if (timed) {
-      const left = Math.max(0, Math.ceil(lesson.test.timeLimitS - t));
+      const left = Math.max(0, Math.ceil(test.timeLimitS - t));
       const txt = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
       if (clockEl.textContent !== txt) clockEl.textContent = txt;
       clockEl.classList.toggle('low', left <= 30);
@@ -1032,6 +1217,21 @@ export function driveScreen(s: LessonSession, mode: DriveMode): Screen {
   const hooks = {
     car,
     rules,
+    /** Hazard perception (e2e): tap where the hazard is, if it's on screen. */
+    tapHazard(): boolean {
+      const at = hazardOnScreen();
+      if (!at || hazardReleasedAt < 0) return false;
+      tapAt(at.x, at.y);
+      return spottedAt >= 0;
+    },
+    /** The hazard is released and in view (e2e). */
+    hazardVisible(): boolean {
+      return hazardReleasedAt >= 0 && !!hazardOnScreen();
+    },
+    /** A "show me" question is waiting to be answered (e2e). */
+    get showMePending(): string | null {
+      return showMeAskedAt >= 0 && !showMeDone ? test.showMe!.control : null;
+    },
     /** The Three.js scene (for debugging in e2e mode). */
     scene: renderer.scene,
     act,
@@ -1250,8 +1450,20 @@ export function driveScreen(s: LessonSession, mode: DriveMode): Screen {
     renderer.resize();
     if (settings.lineHints && setup.hint?.length) world.setHintPath(setup.hint);
     engineStart();
-    const intro = (mode === 'guided' ? lesson.guided?.intro : mode === 'free' ? lesson.free?.intro : lesson.test.intro) ?? '';
+    if (clip) {
+      // The car drives itself; the player watches and taps.
+      belt = true;
+      car.gear = 'D';
+      car.handbrake = false;
+      if (setup.conditions?.time === 'night') lights = 'dipped';
+      refreshHud();
+      script.route(clip.route.map(([x, z, v]) => ({ x, z, v })));
+      if (s.hazardIndex === 0) bubble.say(lesson.hazards!.intro, 'happy', settings.voice);
+      return;
+    }
+    const intro = (mode === 'guided' ? lesson.guided?.intro : mode === 'free' ? lesson.free?.intro : test.intro) ?? '';
     bubble.say(intro, 'happy', settings.voice);
+    if (mode === 'test' && test.tellMe && s.leg === 0) setTimeout(() => askTellMe(() => {}), app.e2e ? 50 : 3500);
     if (mode === 'guided') setTimeout(() => stepIdx < 0 && startStep(0), app.e2e ? 50 : 4200);
     if (mode === 'test') {
       setTimeout(() => {

@@ -127,6 +127,18 @@ export function timeUpCheck(): Check {
   };
 }
 
+/** The examiner's vehicle safety questions (any test that asks them). */
+export function examinerCheck(): Check {
+  return {
+    id: 'show-me-tell-me',
+    onEvent(ev) {
+      if (ev.type === 'tellMe' && !ev.ok) return 'tell-me';
+      if (ev.type === 'showMe' && !ev.ok) return 'show-me';
+      return null;
+    }
+  };
+}
+
 export function streetChecks(): Check[] {
   return [timeUpCheck(), stopLineCheck(), blockCrossingCheck(), boxJunctionCheck(), busLaneCheck(), zigzagPullUpCheck(), passingCheck(), schoolPullUpCheck()];
 }

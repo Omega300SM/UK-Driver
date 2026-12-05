@@ -32,6 +32,8 @@ export interface SaveData {
   xp: number;
   streak: { count: number; lastDate: string | null; best: number };
   badges: string[];
+  /** Best score on the full 50-question mock theory test (practice only). */
+  mockTheoryBest?: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {

@@ -6,7 +6,7 @@ It's an installable PWA (Vite + TypeScript + Three.js). It plays offline once lo
 
 > **Important.** This is a learning aid. It does not replace lessons with a DVSA-approved driving instructor. You need a provisional licence to drive on public roads, and the [Highway Code](https://www.gov.uk/guidance/the-highway-code) is the legal reference. Never play while driving. Content is written for England.
 
-**Status:** Weeks 1 and 2 are complete. Day 1 is in a car park, Days 2–7 are in the market town of Little Ashby (ending with the **Market Town Test** boss), and Days 8–14 are in Mill Town, Greater Manchester (ending with the **Rush Hour** boss). Days 15–30 are listed on the map as "Coming soon". See [PLAN.md](PLAN.md) for the roadmap and [NEEDS_REVIEW.md](NEEDS_REVIEW.md) for accuracy notes.
+**Status:** All four weeks are complete. Day 1 is in a car park, Days 2–7 are in the market town of Little Ashby (ending with the **Market Town Test** boss), Days 8–14 are in Mill Town, Greater Manchester (**Rush Hour** boss), Days 15–21 are the Devon Run (**Motorway Run to the Coast** boss), and Days 22–30 go back over all three places for hazard perception, the law, mock tests, the three-map **Grand Tour** and graduation. See [PLAN.md](PLAN.md) for the roadmap and [NEEDS_REVIEW.md](NEEDS_REVIEW.md) for accuracy notes.
 
 ### Week 1: Foundations
 | Day | Lesson | Where |
@@ -40,6 +40,19 @@ It's an installable PWA (Vite + TypeScript + Three.js). It plays offline once lo
 | 19 | Motorways II: smart motorways, gantries, red X, emergency areas | The M5, junction 2 to Seaview |
 | 20 | Night driving: dipped and main beam, dazzle | Combe Lane and the A386 after dark |
 | 21 | **BOSS: Motorway Run to the Coast** (in the rain) | Ashcombe to Seaview: lane, A road, dual carriageway, motorway |
+
+### Week 4: Expert
+| Day | Lesson | Where |
+|---|---|---|
+| 22 | Hazard perception: six clips, tap the developing hazard | Clips from Little Ashby, Mill Town and Devon |
+| 23 | Special situations: level crossings, blue lights, road works, tunnels, ice and fog | Combe Lane in thick fog |
+| 24 | The law: documents, learners, drink and drugs, phones, penalty points | Mill Town crossings |
+| 25 | Eco driving, electric cars, tyres and warning lights | Church Street and Mill Lane |
+| 26 | Independent driving: sat nav, “tell me” and “show me” | A full loop of Little Ashby |
+| 27 | Mock theory test: 25 questions against the clock, then 6 hazard clips | (The full 50-question mock is under Practice on the home screen) |
+| 28 | Mock practical test: sat nav, tell me, show me, marked like the real thing | The Magic Roundabout |
+| 29 | **FINAL BOSS: The Grand Tour** (one test, three maps, faults carry over) | Little Ashby → Mill Town → the A386 and A30 |
+| 30 | Graduation: what to do next, and a shareable certificate | |
 
 ---
 
@@ -130,4 +143,4 @@ British English and UK terms (bonnet, boot, kerb, give way, dual carriageway). S
 
 ## Accuracy
 
-Rules cited in Week 1 were checked against gov.uk on 23 November 2026: rules 97, 99, 103, 109, 112, 123, 124, 125, 126, 127, 129, 146, 152, 159, 160, 161, 163, 170, 171, 172, 179, 180, 182, 183, 238, 239, 240 and 243, plus the Traffic signs and Road markings sections. Week 2 rules were checked on 24 November 2026: H1–H3, 141, 163 (passing distances), 174–178, 184–204, 207, 208, 210–213 and 215, plus the Light signals section. Week 3 rules were checked on 25 November 2026: 113–116, 126, 133, 137, 154–156, 162–168, 226, 227, 235, 253, 255–259, 261, 263, 264, 267–271, 273 and 275, plus the typical stopping distances table. Fault severities, timing windows and pass marks are game-design choices modelled on DVSA marking, and are listed for review in `NEEDS_REVIEW.md`. Road signs are original procedural drawings that follow UK shapes and colours. Cars are generic, with no real brands.
+Rules cited in Week 1 were checked against gov.uk on 23 November 2026: rules 97, 99, 103, 109, 112, 123, 124, 125, 126, 127, 129, 146, 152, 159, 160, 161, 163, 170, 171, 172, 179, 180, 182, 183, 238, 239, 240 and 243, plus the Traffic signs and Road markings sections. Week 2 rules were checked on 24 November 2026: H1–H3, 141, 163 (passing distances), 174–178, 184–204, 207, 208, 210–213 and 215, plus the Light signals section. Week 3 rules were checked on 25 November 2026: 113–116, 126, 133, 137, 154–156, 162–168, 226, 227, 235, 253, 255–259, 261, 263, 264, 267–271, 273 and 275, plus the typical stopping distances table. Week 4 was checked on 5 December 2026: rules 90–92, 95, 96, 123, 126, 149, 150, 219, 223, 228–230, 234, 236, 239, 274, 286, 288, 291, 293 and 299, Annexes 3, 5 and 6, the theory and practical test formats, the new drivers rule and the DVSA “show me, tell me” questions. Fault severities, timing windows and pass marks are game-design choices modelled on DVSA marking, and are listed for review in `NEEDS_REVIEW.md`. Road signs are original procedural drawings that follow UK shapes and colours. Cars are generic, with no real brands.
