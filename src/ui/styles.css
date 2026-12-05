@@ -811,8 +811,29 @@ p {
   height: 74px;
 }
 .pedal.accel {
-  width: 58px;
-  height: 118px;
+  width: 60px;
+  height: 136px;
+}
+.pedal {
+  position: relative;
+  overflow: hidden;
+}
+/* How far the pedal is pressed (analogue touch): fills from the bottom. */
+.pedal-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--depth, 0) * 100%);
+  background: linear-gradient(180deg, rgba(255, 210, 63, 0.85), rgba(242, 140, 27, 0.85));
+  pointer-events: none;
+}
+.pedal.brake .pedal-fill {
+  background: linear-gradient(180deg, rgba(255, 120, 100, 0.85), rgba(200, 40, 30, 0.85));
+}
+.pedal-label {
+  position: relative;
+  pointer-events: none;
 }
 .pedal.down {
   transform: translateY(4px) scale(0.97);
@@ -1715,4 +1736,33 @@ body.needs-landscape #rotate {
     margin: 0;
     font-size: 14px;
   }
+}
+
+/* "Play full screen" card (Safari can't hide its own bars; Home Screen can). */
+.fs-card {
+  text-align: left !important;
+}
+.fs-card h2 {
+  margin: 0;
+  text-align: center;
+}
+.fs-card p {
+  margin: 0;
+}
+.fs-steps {
+  margin: 6px 0 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 4px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.fs-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.fs-actions .btn {
+  flex: 1 1 auto;
 }

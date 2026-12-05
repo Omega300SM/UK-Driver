@@ -55,7 +55,7 @@ export const day04: LessonContent = {
       { say: 'Brake, D, handbrake off.', await: 'handbrake.off', highlight: 'handbrake' },
       { say: 'Mirrors, and over your right shoulder.', await: 'look.right', highlight: 'look-right' },
       { say: 'Signal right and move off.', await: 'moving', highlight: 'accel' },
-      { say: 'Cancel the signal. This is a national speed limit road. Build up smoothly to about forty.', await: 'speedAbove.38', highlight: 'accel', nudge: 'Gently press GO and hold it. Watch the speedo.' },
+      { say: 'Cancel the signal. This is a national speed limit road. Build up smoothly to about forty.', await: 'speedAbove.38', highlight: 'accel', nudge: 'Hold GO with your thumb a little over halfway up: the higher your thumb, the faster you go. Watch the speedo.' },
       { say: 'Lovely. Watch for the change ahead: street lights and a thirty sign.', await: 'zone.thirty' },
       { say: 'Thirty now. Ease off. There’s a speed camera sign too. Keep an eye on the speedo.', await: 'zone.zone', nudge: 'Keep it at or under thirty, then twenty in the zone.' },
       { say: 'Twenty zone. Twenty is the maximum here. Take the next road on the left: Mill Lane. Mirror first.', await: 'mirror.interior', highlight: 'mirror-interior' },

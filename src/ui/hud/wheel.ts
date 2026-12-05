@@ -81,45 +81,79 @@ export class Pedal {
   held = false;
   heldFor = 0;
   private ids = new Set<number>();
+  /** Touch: how far down the pedal is pressed (0 = a light touch at the bottom, 1 = thumb at the top). */
+  private depth = 0;
+  /** True while a finger is on the pedal (analogue); false for keyboard and scripted presses. */
+  private analog = false;
+  /** Current output, eased towards the target so a touch never jumps straight to full. */
+  private value = 0;
 
   constructor(
     cls: string,
     label: string,
     private base: number,
-    private rate: number
+    private rate: number,
+    /** Analogue response: pedal depth (0..1) to output (0..1), and how fast it may rise per second. */
+    private analogue: { curve: (d: number) => number; rise: number } = { curve: (d) => d, rise: 2 }
   ) {
     this.el = document.createElement('button');
     this.el.className = `pedal ${cls}`;
-    this.el.textContent = label;
     this.el.dataset.hud = cls === 'accel' ? 'accel' : 'brake';
     this.el.setAttribute('aria-label', label);
+    this.el.append(Object.assign(document.createElement('span'), { className: 'pedal-fill' }), Object.assign(document.createElement('span'), { className: 'pedal-label', textContent: label }));
+    const track = (e: PointerEvent) => {
+      const r = this.el.getBoundingClientRect();
+      // Bottom of the pedal = light, top = flat to the floor.
+      this.depth = Math.max(0, Math.min(1, (r.bottom - e.clientY) / Math.max(1, r.height)));
+    };
     const on = (e: PointerEvent) => {
       e.preventDefault();
       this.el.setPointerCapture(e.pointerId);
       this.ids.add(e.pointerId);
+      track(e);
+      this.analog = true;
       this.held = true;
       this.el.classList.add('down');
+    };
+    const move = (e: PointerEvent) => {
+      if (this.ids.has(e.pointerId)) track(e);
     };
     const off = (e: PointerEvent) => {
       this.ids.delete(e.pointerId);
       if (this.ids.size === 0) {
         this.held = false;
+        this.analog = false;
         this.el.classList.remove('down');
       }
     };
     this.el.addEventListener('pointerdown', on);
+    this.el.addEventListener('pointermove', move);
     this.el.addEventListener('pointerup', off);
     this.el.addEventListener('pointercancel', off);
   }
 
-  /** Programmatic press (keyboard / scripted tests). */
+  /** A finger is on the pedal (analogue control). */
+  get touching(): boolean {
+    return this.analog && this.held;
+  }
+
+  /** Programmatic press (keyboard / scripted tests): the original press-and-hold ramp. */
   set(on: boolean): void {
+    if (this.analog && this.ids.size) return; // a finger is on the pedal: touch wins
     this.held = on;
+    this.analog = false;
     this.el.classList.toggle('down', on);
   }
 
   update(dt: number): number {
     this.heldFor = this.held ? this.heldFor + dt : 0;
-    return this.held ? Math.min(1, this.base + this.heldFor * this.rate) : 0;
+    if (!this.held) this.value = 0;
+    else if (this.analog) {
+      const target = this.analogue.curve(this.depth);
+      // Rise gently, ease off quickly.
+      this.value += Math.max(-4 * dt, Math.min(this.analogue.rise * dt, target - this.value));
+    } else this.value = Math.min(1, this.base + this.heldFor * this.rate);
+    this.el.style.setProperty('--depth', this.value.toFixed(3));
+    return this.value;
   }
 }

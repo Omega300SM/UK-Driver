@@ -25,7 +25,7 @@ import { mph, type DriveEvent, type Fault, type Gear, type MirrorId, type Side, 
 import { SpeechBubble } from '../../instructor/bubble';
 import { SteeringWheel, Pedal } from '../../ui/hud/wheel';
 import { sfx, engineStart, engineStop, engineUpdate } from '../../platform/audio';
-import { isStandalone } from '../../platform/ios';
+import { isStandalone, isIOS } from '../../platform/ios';
 import { requestMotionPermission, startTilt, stopTilt, tilt } from '../../platform/motion';
 import type { DriveSetup, GuidedStep, Trigger } from '../../content/schema';
 import { applyConditions, type LightsState } from '../../world/conditions';
@@ -78,8 +78,10 @@ export function driveScreen(s: LessonSession, mode: DriveMode): Screen {
 
   const bubble = new SpeechBubble({ size: 46 });
   const wheel = new SteeringWheel();
-  const accel = new Pedal('accel', 'GO', 0.22, 0.45);
-  const brake = new Pedal('brake', 'BRAKE', 0.35, 1.4);
+  // Touch pedals are analogue: where your thumb sits on GO sets the speed you're asking for
+  // (bottom: a crawl, middle: about 30 mph, top: 70), and the car eases towards it and holds it.
+  const accel = new Pedal('accel', 'GO', 0.22, 0.45, { curve: (d) => d, rise: 1.6 });
+  const brake = new Pedal('brake', 'BRAKE', 0.35, 1.4, { curve: (d) => 0.2 + 0.8 * d, rise: 2.2 });
 
   /**
    * HUD buttons fire on touch-down, not click: on iOS a tap with one finger
@@ -788,9 +790,10 @@ export function driveScreen(s: LessonSession, mode: DriveMode): Screen {
 
     // Input.
     const keySteer = keys.has('ArrowLeft') || keys.has('a') ? -1 : keys.has('ArrowRight') ? 1 : null;
-    const ext = keySteer ?? (settings.tilt ? tilt() : null);
+    const ext = keySteer ?? (settings.tilt ? tilt() * (settings.tiltReverse ? -1 : 1) : null);
     wheel.update(dt, ext);
     let throttle = accel.update(dt);
+    if (accel.touching) throttle = pedalThrottle(throttle, car.speed, car.gear);
     brakeValue = brake.update(dt);
     let steer = wheel.steer;
     if (autopilot && !ended) {
@@ -1418,34 +1421,84 @@ export function driveScreen(s: LessonSession, mode: DriveMode): Screen {
   (window as unknown as { __drive?: typeof hooks }).__drive = hooks;
 
   // ---------- Lifecycle ----------
-  const maybeFullscreenTip = () => {
-    const KEY = 'drive-england.fsTipSeen';
+  /**
+   * Full screen. Safari on iPhone can't hide its own toolbars from a web page; the app
+   * only gets the whole screen when it's opened from the Home Screen. So in Safari we
+   * explain how, once; where the Fullscreen API exists (Android, iPad) we offer it.
+   */
+  const FS_KEY = 'drive-england.fsCardSeen';
+  const maybeFullscreenCard = () => {
     let seen = false;
     try {
-      seen = localStorage.getItem(KEY) === '1';
+      seen = localStorage.getItem(FS_KEY) === '1' || sessionStorage.getItem(FS_KEY) === '1';
     } catch {
       /* ignore */
     }
-    if (seen || isStandalone() || window.innerHeight >= 340 || app.e2e) return;
-    const tip = h(
+    const root = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => Promise<void> };
+    const doc = document as Document & { webkitFullscreenEnabled?: boolean };
+    // iPhone Safari only allows full screen for video, so it always gets the Home Screen steps.
+    const iPhone = /iPhone|iPod/.test(navigator.userAgent);
+    const canFullscreen = !iPhone && !!(root.requestFullscreen || root.webkitRequestFullscreen) && !!(doc.fullscreenEnabled || doc.webkitFullscreenEnabled);
+    // Tests skip it unless they ask for it with ?fscard.
+    const forced = app.e2e && new URLSearchParams(location.search).has('fscard');
+    if (seen || isStandalone() || document.fullscreenElement || (app.e2e && !forced)) return;
+    const ios = isIOS();
+    if (!ios && !canFullscreen) return;
+    paused = true;
+    const close = (forever: boolean) => {
+      try {
+        (forever ? localStorage : sessionStorage).setItem(FS_KEY, '1');
+      } catch {
+        /* ignore */
+      }
+      card.remove();
+      paused = false;
+    };
+    const goFull = async () => {
+      try {
+        await (root.requestFullscreen ? root.requestFullscreen({ navigationUI: 'hide' }) : root.webkitRequestFullscreen!());
+        await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape').catch(() => {});
+      } catch {
+        toast('Full screen isn’t available in this browser.');
+      }
+      close(false);
+      renderer.resize();
+    };
+    const card = h(
       'div',
-      { class: 'fs-tip', role: 'note' },
-      'Tip: Share → Add to Home Screen gives you full-screen driving.',
-      btn({ 'aria-label': 'Dismiss tip' }, 'OK', () => {
-        try {
-          localStorage.setItem(KEY, '1');
-        } catch {
-          /* ignore */
-        }
-        tip.remove();
-      })
+      { class: 'overlay', 'data-testid': 'fullscreen-card' },
+      h(
+        'div',
+        { class: 'card fs-card' },
+        h('h2', {}, 'Play full screen'),
+        ios && !canFullscreen
+          ? h(
+              'div',
+              {},
+              h('p', {}, 'Safari keeps its tabs and toolbar on screen. To drive with the whole screen, add the game to your Home Screen:'),
+              h(
+                'ol',
+                { class: 'fs-steps' },
+                h('li', {}, 'Tap Safari’s Share button ', h('b', {}, '⬆︎'), ' (on newer iPhones it may be under ', h('b', {}, '•••'), ').'),
+                h('li', {}, 'Choose ', h('b', {}, 'Add to Home Screen'), ', then ', h('b', {}, 'Add'), '.'),
+                h('li', {}, 'Open ', h('b', {}, 'Drive England'), ' from its new icon. Your progress comes with you.')
+              )
+            )
+          : h('p', {}, 'Hide the browser bars and use the whole screen for driving.'),
+        h(
+          'div',
+          { class: 'fs-actions' },
+          canFullscreen ? h('button', { class: 'btn', 'data-testid': 'fs-go', onclick: () => void goFull() }, 'Go full screen') : null,
+          h('button', { class: `btn ${canFullscreen ? 'secondary' : ''}`, 'data-testid': 'fs-later', onclick: () => close(false) }, 'Not now'),
+          h('button', { class: 'btn secondary', 'data-testid': 'fs-never', onclick: () => close(true) }, 'Don’t show again')
+        )
+      )
     );
-    hud.append(tip);
-    setTimeout(() => tip.remove(), 9000);
+    el.append(card);
   };
 
   const startDrive = () => {
-    maybeFullscreenTip();
+    maybeFullscreenCard();
     refreshHud();
     renderer.resize();
     if (settings.lineHints && setup.hint?.length) world.setHintPath(setup.hint);
@@ -1539,6 +1592,25 @@ export function driveScreen(s: LessonSession, mode: DriveMode): Screen {
  * Highway Code's chart (thinking + braking distance; see NEEDS_REVIEW.md),
  * interpolated between 20 and 70 mph.
  */
+/** The speed (m/s) GO asks for at a given pedal depth: 0 at the very bottom, ~30 mph in the middle, 70 mph at the top. */
+export function pedalTargetSpeed(depth: number): number {
+  return (Math.min(70, Math.max(0, 78 * depth - 6)) * 1609.344) / 3600;
+}
+
+/**
+ * Analogue GO: throttle that brings the car smoothly to the speed the pedal asks for and
+ * holds it there (feed-forward for rolling and air drag, plus a gentle correction).
+ * Flooring it (top tenth of the pedal) allows full power.
+ */
+export function pedalThrottle(depth: number, speed: number, gear: string): number {
+  if (gear === 'R') return 0.5 * depth;
+  const target = pedalTargetSpeed(depth);
+  if (target <= 0) return 0;
+  const lo = Math.min(target, 18);
+  const hold = (0.12 + 0.0035 * lo * lo + 0.0028 * (target * target - lo * lo)) / 3.2;
+  return Math.max(0, Math.min(depth > 0.9 ? 1 : 0.6, hold + 0.3 * (target - speed)));
+}
+
 export function typicalStoppingM(mphV: number): number {
   const table: Array<[number, number]> = [
     [20, 12],

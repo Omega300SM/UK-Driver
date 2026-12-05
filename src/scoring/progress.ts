@@ -9,6 +9,8 @@ export interface Settings {
   lineHints: boolean;
   speedHud: boolean;
   tilt: boolean;
+  /** Flip tilt steering for phones that report it the other way round. */
+  tiltReverse: boolean;
   tiltOffered: boolean;
   camera: 'chase' | 'cockpit';
   lowPower: boolean;
@@ -44,6 +46,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lineHints: true,
   speedHud: true,
   tilt: false,
+  tiltReverse: false,
   tiltOffered: false,
   camera: 'chase',
   lowPower: false,

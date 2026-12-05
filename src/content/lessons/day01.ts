@@ -35,7 +35,7 @@ export const day01: LessonContent = {
       title: 'Pedals and the automatic',
       say:
         'Our car is an automatic, so just two pedals. Accelerator on the right, brake in the middle. P is Park, R is Reverse, D is Drive. Automatics creep forward on their own, so keep your foot on the brake until you mean to go. The handbrake holds the car when you’re parked.',
-      points: ['Right pedal: accelerator', 'Middle pedal: brake', 'P · R · D', 'Automatics creep: cover the brake'],
+      points: ['Right pedal: accelerator', 'Middle pedal: brake', 'P · R · D', 'Automatics creep: cover the brake', 'On screen: thumb higher up GO or BRAKE = press harder'],
       diagram: 'pedals'
     },
     {

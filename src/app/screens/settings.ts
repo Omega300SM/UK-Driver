@@ -68,6 +68,7 @@ export function settingsScreen(back: () => void): Screen {
         else startTilt();
         return ok;
       }),
+      toggle('tiltReverse', 'Reverse tilt direction', 'If tilting right steers left on your phone, switch this on.'),
       toggle('lowPower', 'Battery saver', 'Lower resolution for older or hot phones.'),
       h('div', { class: 'row' }, h('div', {}, h('b', {}, 'Camera'), h('small', {}, 'Behind the car, or from the driver’s seat.')), cameraPicker())
     ),

@@ -24,8 +24,10 @@ function onMotion(e: DeviceMotionEvent): void {
   const g = e.accelerationIncludingGravity;
   if (!g || g.y == null) return;
   // In landscape the phone's y axis runs across the screen, like a steering wheel.
+  // Tilting the right-hand edge down steers right, whichever way round the phone is held
+  // (checked on an iPhone; Settings has a switch to reverse it).
   const angle = (screen.orientation?.angle ?? (window as unknown as { orientation?: number }).orientation ?? 90) as number;
-  const sign = angle === 90 ? 1 : angle === -90 || angle === 270 ? -1 : 0;
+  const sign = angle === 90 ? -1 : angle === -90 || angle === 270 ? 1 : 0;
   const raw = (sign * g.y) / 4.5; // ~27° of tilt = full lock
   tiltValue = Math.max(-1, Math.min(1, raw));
 }
